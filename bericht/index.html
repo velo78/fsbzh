@@ -58,7 +58,7 @@ async function zeige(k){
   const ak=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']);
   let pdf;try{pdf=await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.slice(0,12)},ak,blob.slice(12))}catch(e){return false}
   const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));
-  $('frame').src=url;$('open').href=url;$('dl').href=url;$('dl').download=stem+'.pdf';
+  const pg=parseInt(P.get('p'))||0,h=pg?'#page='+pg:'';$('frame').src=url+h;$('open').href=url+h;if(pg)$('st').textContent+=' · Seite '+pg;$('dl').href=url;$('dl').download=stem+'.pdf';
   $('load').hidden=true;$('view').hidden=false;$('btns').hidden=false;return true}
 function formular(msg){$('load').hidden=true;$('form').hidden=false;$('err').textContent=msg||'';$('pw').focus()}
 $('form').addEventListener('submit',async e=>{e.preventDefault();const pw=$('pw').value;if(!pw)return;$('err').textContent='';
