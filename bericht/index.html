@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bericht · Schulbeurteilung Kanton Zürich</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141413,#ecebe6);--mute:light-dark(#5b5a55,#a6a59e);--line:light-dark(#dcdbd5,#41403c);--soft:light-dark(#f5f5f2,#232321);--acc:#ffe600;--bad:light-dark(#c2311c,#ff7a63)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+a{color:inherit;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px;width:100%}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}.tabs .wrap{display:flex;gap:4px}
+.tabs a{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;text-decoration:none;color:var(--mute);font-weight:500;border-bottom:3px solid transparent}.tabs a:hover{color:var(--ink)}
+.head{padding:22px 0 14px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(20px,3vw,28px);font-weight:500;line-height:1.2;margin:0}.sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;border:0;font:inherit;font-weight:600;cursor:pointer}.btn.s{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn:hover{outline:2px solid var(--acc)}
+.view{flex:1;display:flex;padding-bottom:20px}.view iframe{flex:1;width:100%;min-height:75vh;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.box{max-width:420px;margin:40px auto;border:1px solid var(--line);border-radius:12px;padding:24px}
+.box h2{font-size:19px;font-weight:600;margin:0 0 6px}.box p{margin:0;color:var(--mute);font-size:15px}
+.box input{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin:16px 0 12px}.box input:focus{outline:2px solid var(--acc);border-color:var(--ink)}
+.box .btn{width:100%;justify-content:center;min-height:46px}.err{color:var(--bad);font-size:14px;margin:10px 0 0;min-height:1em}
+.load{margin:60px auto;text-align:center;color:var(--mute)}.sp{width:26px;height:26px;border:3px solid var(--line);border-right-color:var(--ink);border-radius:50%;animation:s .8s linear infinite;margin:0 auto 12px}@keyframes s{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<nav class="tabs"><div class="wrap"><a href="../">← Zur Analyse</a></div></nav>
+<main class="wrap" style="flex:1;display:flex;flex-direction:column">
+  <div class="head"><div><h1 id="t">Bericht</h1><p class="sub" id="st"></p></div>
+    <div class="btns" id="btns" hidden><a class="btn" id="open" target="_blank" rel="noopener">Im Browser öffnen</a><a class="btn s" id="dl">Herunterladen</a></div></div>
+  <div class="load" id="load"><div class="sp"></div><span id="lt">Bericht wird geladen und entschlüsselt …</span></div>
+  <form class="box" id="form" hidden><h2>Passwort eingeben</h2><p>Die Berichte sind verschlüsselt und nur mit dem Passwort der Analyse lesbar.</p>
+    <input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" aria-label="Passwort"><button class="btn" type="submit">Bericht öffnen</button><p class="err" id="err"></p></form>
+  <div class="view" id="view" hidden><iframe id="frame" title="Bericht"></iframe></div>
+</main>
+<script>
+const SALT='fsbzh-berichte-v1',ITER=200000,RAW='https://raw.githubusercontent.com/velo78/fsbzh/main/e/',KEY='fsbzh_pk';
+const $=s=>document.getElementById(s),te=new TextEncoder();
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(''),unhex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const P=new URLSearchParams(location.search),stem=(P.get('f')||'').replace(/[^\w.-]/g,'');
+function titel(){const m=stem.match(/^FSB-ZH_(Evaluationsbericht|Management-Summary)_(\d{4})(?:-(\d{2}))?_([^_]+)_(.+)$/);
+  const t=P.get('t');if(t){$('t').textContent=t}else if(m){$('t').textContent=m[5].replace(/-/g,' ')+', '+m[4].replace(/-/g,' ')}
+  if(m)$('st').textContent=(m[1]==='Evaluationsbericht'?'Evaluationsbericht':'Kurzfassung')+' · Schuljahr '+m[2]+(m[3]?'/'+m[3]:'')+' · Fachstelle für Schulbeurteilung';
+  document.title=$('t').textContent+' · Schulbeurteilung Kanton Zürich'}
+async function ableiten(pw){const b=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode(SALT),iterations:ITER,hash:'SHA-256'},b,256))}
+function gespeichert(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Date.now()<v.bis)return unhex(v.k)}catch(e){}return null}
+function merke(k){try{localStorage.setItem(KEY,JSON.stringify({k:hex(k),bis:Date.now()+12*36e5}))}catch(e){}}
+async function zeige(k){
+  $('form').hidden=true;$('load').hidden=false;
+  const hk=await crypto.subtle.importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const n=hex(new Uint8Array(await crypto.subtle.sign('HMAC',hk,te.encode(stem)))).slice(0,32)+'.bin';
+  const r=await fetch(RAW+n);
+  if(!r.ok){if(r.status===404)return false;throw new Error('Laden fehlgeschlagen ('+r.status+')')}
+  const blob=new Uint8Array(await r.arrayBuffer());
+  const ak=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']);
+  let pdf;try{pdf=await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.slice(0,12)},ak,blob.slice(12))}catch(e){return false}
+  const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));
+  $('frame').src=url;$('open').href=url;$('dl').href=url;$('dl').download=stem+'.pdf';
+  $('load').hidden=true;$('view').hidden=false;$('btns').hidden=false;return true}
+function formular(msg){$('load').hidden=true;$('form').hidden=false;$('err').textContent=msg||'';$('pw').focus()}
+$('form').addEventListener('submit',async e=>{e.preventDefault();const pw=$('pw').value;if(!pw)return;$('err').textContent='';
+  try{const k=await ableiten(pw);if(await zeige(k))merke(k);else formular('Falsches Passwort oder Bericht nicht vorhanden.')}catch(err){formular(err.message)}});
+(async()=>{titel();if(!stem){$('load').hidden=true;$('t').textContent='Kein Bericht gewählt';return}
+  const k=gespeichert();if(!k)return formular();
+  try{if(!(await zeige(k))){try{localStorage.removeItem(KEY)}catch(e){}formular('Bitte Passwort erneut eingeben.')}}catch(err){formular(err.message)}})();
+</script>
+</body>
+</html>
